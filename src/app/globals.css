@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --color-forest-950: #071f15;
+  --color-forest-900: #0b2e20;
+  --color-forest-800: #103d2b;
+  --color-forest-700: #16543a;
+  --color-forest-600: #1c6b49;
+  --color-leaf-600: #1f9d5a;
+  --color-leaf-500: #2fb56a;
+  --color-leaf-100: #dcf3e6;
+  --color-sand-50: #faf8f2;
+  --color-sand-100: #f3efe4;
+  --color-sand-200: #e6decb;
+  --color-charcoal: #1f2421;
+  --color-earth-500: #a97c50;
+}
+
+@theme inline {
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+}
+
+body {
+  background-color: var(--color-sand-50);
+  color: var(--color-charcoal);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: var(--color-leaf-100);
+  color: var(--color-forest-900);
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, rgb(16 61 43 / 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(16 61 43 / 0.055) 1px, transparent 1px);
+  background-size: 32px 32px;
+}

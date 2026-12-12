@@ -1,0 +1,221 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  // SUPPLIER | BUYER | BOTH | ADMIN
+  role         String   @default("BUYER")
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  company            Company?
+  sessions           Session[]
+  listings           Listing[]
+  quotesSent         QuoteRequest[]     @relation("BuyerQuotes")
+  quotesReceived     QuoteRequest[]     @relation("SupplierQuotes")
+  reports            Report[]
+  verificationEvents VerificationEvent[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Company {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name               String
+  description        String?
+  taxCode            String?
+  businessLicenseRef String?
+  address            String?
+  province           String
+  district           String?
+  website            String?
+  phone              String?
+  // UNVERIFIED | PENDING | VERIFIED | REJECTED
+  verificationStatus String   @default("UNVERIFIED")
+  verificationNote   String?
+  verifiedAt         DateTime?
+  submittedAt        DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  events VerificationEvent[]
+
+  @@index([verificationStatus])
+}
+
+model MaterialCategory {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  types    MaterialType[]
+  listings Listing[]
+}
+
+model MaterialType {
+  id         String @id @default(cuid())
+  categoryId String
+  name       String
+  isActive   Boolean @default(true)
+  sortOrder  Int     @default(0)
+
+  category MaterialCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  listings Listing[]
+
+  @@unique([categoryId, name])
+}
+
+model Listing {
+  id              String  @id @default(cuid())
+  supplierId      String
+  categoryId      String
+  typeId          String?
+  title           String
+  description     String
+  quantity        Float
+  unit            String
+  price           Int?
+  priceNegotiable Boolean @default(true)
+  minOrderQuantity Float?
+  moisture        Float?
+  packaging       String?
+  // ONCE | WEEKLY | MONTHLY | CONTINUOUS
+  supplyFrequency String?
+  applications    String?
+  province        String
+  district        String?
+  deliveryNote    String?
+  // DRAFT | ACTIVE | ARCHIVED
+  status          String  @default("DRAFT")
+  // AVAILABLE | LIMITED | OUT_OF_STOCK
+  availability    String  @default("AVAILABLE")
+  // VISIBLE | HIDDEN
+  moderationStatus String @default("VISIBLE")
+  moderationNote  String?
+  viewCount       Int     @default(0)
+  publishedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  supplier   User                 @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  category   MaterialCategory     @relation(fields: [categoryId], references: [id])
+  type       MaterialType?        @relation(fields: [typeId], references: [id])
+  images     ListingImage[]
+  attributes ListingAttribute[]
+  quotes     QuoteRequest[]
+  reports    Report[]
+
+  @@index([status, moderationStatus])
+  @@index([supplierId])
+  @@index([categoryId])
+  @@index([province])
+}
+
+model ListingImage {
+  id        String @id @default(cuid())
+  listingId String
+  url       String
+  caption   String?
+  sortOrder Int    @default(0)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+}
+
+model ListingAttribute {
+  id        String @id @default(cuid())
+  listingId String
+  label     String
+  value     String
+  sortOrder Int    @default(0)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+}
+
+model QuoteRequest {
+  id          String   @id @default(cuid())
+  listingId   String
+  buyerId     String
+  supplierId  String
+  quantity    Float
+  unit        String
+  targetPrice Int?
+  message     String
+  // PENDING | RESPONDED | ACCEPTED | DECLINED | CLOSED
+  status      String   @default("PENDING")
+  response    String?
+  respondedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  listing  Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyer    User    @relation("BuyerQuotes", fields: [buyerId], references: [id], onDelete: Cascade)
+  supplier User    @relation("SupplierQuotes", fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([supplierId])
+  @@index([buyerId])
+  @@index([listingId])
+}
+
+model Report {
+  id             String    @id @default(cuid())
+  listingId      String
+  reporterId     String
+  reason         String
+  details        String?
+  // OPEN | RESOLVED | DISMISSED
+  status         String    @default("OPEN")
+  resolutionNote String?
+  createdAt      DateTime  @default(now())
+  resolvedAt     DateTime?
+
+  listing  Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  reporter User    @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([listingId])
+}
+
+model VerificationEvent {
+  id        String   @id @default(cuid())
+  companyId String
+  actorId   String
+  // SUBMITTED | APPROVED | REJECTED
+  action    String
+  note      String?
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  actor   User    @relation(fields: [actorId], references: [id])
+
+  @@index([companyId])
+}
